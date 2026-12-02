@@ -1,0 +1,3 @@
+{"t":"14:54:18","agent":"booking","event":"tools_loaded","tools":["booking_get_my_booking","booking_request_status_change"]}
+{"t":"14:54:18","agent":"kitchen","event":"tools_loaded","tools":["kitchen_get_menu_and_status","kitchen_place_order"]}
+{"t":"14:54:24","agent":"orchestrator","event":"llm_reply","text":"Hello! How can I help you with your stay or a meal today?","toolCalls":[]}

@@ -1,0 +1,27 @@
+{
+  "name": "hostel-concierge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sunrise Hostel concierge: orchestrator + Booking/Kitchen specialists with tools over MCP",
+  "scripts": {
+    "start": "tsx src/app.ts",
+    "server": "tsx src/mcpServer.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "reset": "cp data/seed/*.json data/"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "dotenv": "^18.0.10",
+    "openai": "^7.68.0",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

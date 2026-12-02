@@ -1,0 +1,12 @@
+allowed_tools:              # tool allow-lists, enforced in src/gateway.ts
+  booking: [booking_get_my_booking, booking_request_status_change]
+  kitchen: [kitchen_get_menu_and_status, kitchen_place_order]
+
+approval_required:          # these tools ALWAYS pause for the guest (enforced in src/agent.ts)
+  - booking_request_status_change
+  - kitchen_place_order
+
+limits:                     # per request
+  orchestrator: {max_model_calls: 6, max_calls_per_tool: 2}   # "tool" here = each specialist
+  booking:      {max_model_calls: 5, max_calls_per_tool: 3}
+  kitchen:      {max_model_calls: 5, max_calls_per_tool: 3}
