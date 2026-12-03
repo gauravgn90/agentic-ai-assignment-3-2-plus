@@ -2,25 +2,17 @@
   "name": "ShopNow Incident Router",
   "nodes": [
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000001",
+      "parameters": {},
+      "id": "154a77c2-04c6-42be-9d09-053b1f02a2dd",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        0
-      ],
-      "parameters": {}
+        128
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000002",
-      "name": "Incident Input",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        220,
-        0
-      ],
       "parameters": {
         "assignments": {
           "assignments": [
@@ -28,74 +20,73 @@
               "id": "a1b2c3d4-0000-4000-8000-000000000003",
               "name": "error_summary",
               "type": "string",
-              "value": "Lots of customers are calling saying checkout breaks when they try to pay. One lady (priya.s@gmail.com, +91 98765 43210) said her card 4111 1111 1111 1111 didn't go through."
+              "value": "A couple of products show the wrong price on the website"
             },
             {
               "id": "a1b2c3d4-0000-4000-8000-000000000004",
               "name": "specific_error",
               "type": "string",
-              "value": "Something went wrong"
+              "value": ""
             },
             {
               "id": "a1b2c3d4-0000-4000-8000-000000000005",
               "name": "users_affected",
               "type": "string",
-              "value": "around 150"
+              "value": "a few"
             },
             {
               "id": "a1b2c3d4-0000-4000-8000-000000000006",
               "name": "minutes_since_start",
               "type": "string",
-              "value": "25"
+              "value": "10"
             }
           ]
         },
         "options": {}
-      }
+      },
+      "id": "5a0826b6-8736-4485-ad5d-9552977489e9",
+      "name": "Incident Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        128
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000007",
+      "parameters": {
+        "jsCode": "// Guardrail: mask personal or secret details BEFORE anything reaches the AI.\n// Masks: email addresses, phone numbers, card numbers / long numbers, and token-like strings (API keys).\nfunction redact(text) {\n  if (!text) return { text: text ?? '', hits: 0 };\n  let hits = 0;\n  const sub = (re, label, keep = () => false) => {\n    text = text.replace(re, (m) => {\n      if (keep(m)) return m;\n      hits++;\n      return `[REDACTED_${label}]`;\n    });\n  };\n  // 1) email addresses\n  sub(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, 'EMAIL');\n  // 2) international phone numbers starting with + (e.g. +91 98765 43210)\n  sub(/\\+\\d[\\d\\s().-]{7,}\\d/g, 'PHONE', (m) => m.replace(/\\D/g, '').length < 10);\n  // 3) card numbers and other long digit runs (13-19 digits, spaces or dashes allowed)\n  sub(/\\b\\d(?:[ -]?\\d){12,18}\\b/g, 'CARD_OR_LONG_NUMBER');\n  // 4) token-like strings: 20+ characters mixing letters and at least 4 digits (sk_live_..., AKIA...)\n  sub(/\\b[A-Za-z0-9_\\-]{20,}\\b/g, 'TOKEN',\n      (m) => !(/[A-Za-z]/.test(m) && (m.match(/\\d/g) || []).length >= 4));\n  // 5) other phone numbers: 10-12 digits, spaces/dashes/brackets allowed (e.g. 98765 43210, (020) 7946 0958)\n  sub(/\\(?\\b\\d[\\d\\s().-]{8,}\\d\\b/g, 'PHONE', (m) => {\n    const digits = m.replace(/\\D/g, '').length;\n    return digits < 10 || digits > 12;\n  });\n  return { text, hits };\n}\n\nreturn $input.all().map((item) => {\n  const j = item.json;\n  const s = redact(String(j.error_summary ?? ''));\n  const e = redact(String(j.specific_error ?? ''));\n  return { json: { ...j, error_summary: s.text, specific_error: e.text, redactions: s.hits + e.hits } };\n});\n"
+      },
+      "id": "4af3934c-17a1-4155-81d9-c3e130c30853",
       "name": "Redact Sensitive Text",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
-        0
-      ],
-      "parameters": {
-        "jsCode": "// Guardrail: mask personal or secret details BEFORE anything reaches the AI.\n// Masks: email addresses, phone numbers, card numbers / long numbers, and token-like strings (API keys).\nfunction redact(text) {\n  if (!text) return { text: text ?? '', hits: 0 };\n  let hits = 0;\n  const sub = (re, label, keep = () => false) => {\n    text = text.replace(re, (m) => {\n      if (keep(m)) return m;\n      hits++;\n      return `[REDACTED_${label}]`;\n    });\n  };\n  // 1) email addresses\n  sub(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, 'EMAIL');\n  // 2) international phone numbers starting with + (e.g. +91 98765 43210)\n  sub(/\\+\\d[\\d\\s().-]{7,}\\d/g, 'PHONE', (m) => m.replace(/\\D/g, '').length < 10);\n  // 3) card numbers and other long digit runs (13-19 digits, spaces or dashes allowed)\n  sub(/\\b\\d(?:[ -]?\\d){12,18}\\b/g, 'CARD_OR_LONG_NUMBER');\n  // 4) token-like strings: 20+ characters mixing letters and at least 4 digits (sk_live_..., AKIA...)\n  sub(/\\b[A-Za-z0-9_\\-]{20,}\\b/g, 'TOKEN',\n      (m) => !(/[A-Za-z]/.test(m) && (m.match(/\\d/g) || []).length >= 4));\n  // 5) other phone numbers: 10-12 digits, spaces/dashes/brackets allowed (e.g. 98765 43210, (020) 7946 0958)\n  sub(/\\(?\\b\\d[\\d\\s().-]{8,}\\d\\b/g, 'PHONE', (m) => {\n    const digits = m.replace(/\\D/g, '').length;\n    return digits < 10 || digits > 12;\n  });\n  return { text, hits };\n}\n\nreturn $input.all().map((item) => {\n  const j = item.json;\n  const s = redact(String(j.error_summary ?? ''));\n  const e = redact(String(j.specific_error ?? ''));\n  return { json: { ...j, error_summary: s.text, specific_error: e.text, redactions: s.hits + e.hits } };\n});\n"
-      }
+        448,
+        128
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000008",
+      "parameters": {
+        "jsCode": "// Context enrichment: derive severity_hint (low / medium / high) and urgency (new / ongoing / prolonged).\n//\n// Thresholds (and why):\n//   severity_hint = high    if 100+ customers are affected, or money is involved (payment, checkout, charge, card,\n//                           refund, billing) and 20+ customers are affected. That is real revenue or trust damage.\n//   severity_hint = medium  if 10+ customers are affected, or money is involved at all.\n//   severity_hint = low     otherwise.\n//   urgency = new           under 15 minutes since the first report\n//   urgency = ongoing       15 to 60 minutes\n//   urgency = prolonged     over 60 minutes\n//   A prolonged medium incident is raised to high, because problems that drag on keep getting worse.\n\n// users_affected is free text written by the front desk (\"around 150\", \"lots\", \"a few\"), so turn it into a number.\nfunction parseUsers(v) {\n  const s = String(v ?? '').toLowerCase().replace(/,/g, '');\n  const n = s.match(/\\d+/);\n  if (n) return parseInt(n[0], 10);\n  const words = [\n    [/\\b(everyone|all customers|everybody)\\b/, 1000],\n    [/\\bhundreds\\b/, 300],\n    [/\\b(lots|many|loads)\\b/, 100],\n    [/\\bdozens?\\b/, 30],\n    [/\\b(several|some)\\b/, 10],\n    [/\\b(a few|few|couple)\\b/, 3],\n  ];\n  for (const [re, val] of words) if (re.test(s)) return val;\n  return 1;\n}\n\nreturn $input.all().map((item) => {\n  const j = item.json;\n  const users = parseUsers(j.users_affected);\n  const mins = parseInt(j.minutes_since_start, 10) || 0;\n  const text = `${j.error_summary} ${j.specific_error}`.toLowerCase();\n  const money = /(pay|checkout|charge|card|refund|billing)/.test(text);\n\n  let severity_hint = 'low';\n  if (users >= 100 || (money && users >= 20)) severity_hint = 'high';\n  else if (users >= 10 || money) severity_hint = 'medium';\n\n  const urgency = mins < 15 ? 'new' : mins <= 60 ? 'ongoing' : 'prolonged';\n  if (urgency === 'prolonged' && severity_hint === 'medium') severity_hint = 'high';\n\n  return { json: { ...j, users_count: users, minutes: mins, money_related: money, severity_hint, urgency } };\n});\n"
+      },
+      "id": "c428c50e-9061-4def-853b-b5961937339d",
       "name": "Enrich Context",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
-        0
-      ],
-      "parameters": {
-        "jsCode": "// Context enrichment: derive severity_hint (low / medium / high) and urgency (new / ongoing / prolonged).\n//\n// Thresholds (and why):\n//   severity_hint = high    if 100+ customers are affected, or money is involved (payment, checkout, charge, card,\n//                           refund, billing) and 20+ customers are affected. That is real revenue or trust damage.\n//   severity_hint = medium  if 10+ customers are affected, or money is involved at all.\n//   severity_hint = low     otherwise.\n//   urgency = new           under 15 minutes since the first report\n//   urgency = ongoing       15 to 60 minutes\n//   urgency = prolonged     over 60 minutes\n//   A prolonged medium incident is raised to high, because problems that drag on keep getting worse.\n\n// users_affected is free text written by the front desk (\"around 150\", \"lots\", \"a few\"), so turn it into a number.\nfunction parseUsers(v) {\n  const s = String(v ?? '').toLowerCase().replace(/,/g, '');\n  const n = s.match(/\\d+/);\n  if (n) return parseInt(n[0], 10);\n  const words = [\n    [/\\b(everyone|all customers|everybody)\\b/, 1000],\n    [/\\bhundreds\\b/, 300],\n    [/\\b(lots|many|loads)\\b/, 100],\n    [/\\bdozens?\\b/, 30],\n    [/\\b(several|some)\\b/, 10],\n    [/\\b(a few|few|couple)\\b/, 3],\n  ];\n  for (const [re, val] of words) if (re.test(s)) return val;\n  return 1;\n}\n\nreturn $input.all().map((item) => {\n  const j = item.json;\n  const users = parseUsers(j.users_affected);\n  const mins = parseInt(j.minutes_since_start, 10) || 0;\n  const text = `${j.error_summary} ${j.specific_error}`.toLowerCase();\n  const money = /(pay|checkout|charge|card|refund|billing)/.test(text);\n\n  let severity_hint = 'low';\n  if (users >= 100 || (money && users >= 20)) severity_hint = 'high';\n  else if (users >= 10 || money) severity_hint = 'medium';\n\n  const urgency = mins < 15 ? 'new' : mins <= 60 ? 'ongoing' : 'prolonged';\n  if (urgency === 'prolonged' && severity_hint === 'medium') severity_hint = 'high';\n\n  return { json: { ...j, users_count: users, minutes: mins, money_related: money, severity_hint, urgency } };\n});\n"
-      }
+        672,
+        128
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000009",
-      "name": "Read Team Directory",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
-      "position": [
-        880,
-        0
-      ],
-      "executeOnce": true,
       "parameters": {
-        "operation": "read",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1S3DR-3B3H9yUSEdq7hB40PDr22TSAAgJuho8BJaRbdk",
           "mode": "list",
-          "cachedResultName": "Incident-n8n"
+          "cachedResultName": "Incident-n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S3DR-3B3H9yUSEdq7hB40PDr22TSAAgJuho8BJaRbdk/edit?usp=drivesdk"
         },
         "sheetName": {
           "__rl": true,
@@ -103,25 +94,31 @@
           "mode": "name"
         },
         "options": {}
-      }
-    },
-    {
-      "id": "a1b2c3d4-0000-4000-8000-000000000010",
-      "name": "Read Incident History",
+      },
+      "id": "e9a5654a-4d47-4843-9783-637eb5fa75e1",
+      "name": "Read Team Directory",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1100,
-        0
+        896,
+        128
       ],
       "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "d4nfOhsrl490SpzQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
       "parameters": {
-        "operation": "read",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1S3DR-3B3H9yUSEdq7hB40PDr22TSAAgJuho8BJaRbdk",
           "mode": "list",
-          "cachedResultName": "Incident-n8n"
+          "cachedResultName": "Incident-n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S3DR-3B3H9yUSEdq7hB40PDr22TSAAgJuho8BJaRbdk/edit?usp=drivesdk"
         },
         "sheetName": {
           "__rl": true,
@@ -129,30 +126,37 @@
           "mode": "name"
         },
         "options": {}
+      },
+      "id": "2ad48dd3-677a-4507-8a42-9fd65abb6d13",
+      "name": "Read Incident History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        128
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "d4nfOhsrl490SpzQ",
+          "name": "Google Sheets account"
+        }
       }
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000011",
+      "parameters": {
+        "jsCode": "// Collects the incident details plus the list of real team names, contacts and incident IDs from the sheet.\n// The lists are NOT shown to the agent; they are used later by \"Output Checks\" to verify the agent's answer.\nconst inc = $('Enrich Context').first().json;\nconst teams = $('Read Team Directory').all().map((i) => i.json);\nconst history = $('Read Incident History').all().map((i) => i.json);\n\nreturn [{\n  json: {\n    ...inc,\n    valid_teams: teams.map((t) => String(t.team).trim()),\n    team_contacts: Object.fromEntries(teams.map((t) => [String(t.team).trim(),\n      { contact: String(t.on_call_contact).trim(), channel: String(t.escalation_channel).trim() }])),\n    valid_incident_ids: history.map((h) => String(h.incident_id).trim()),\n    feedback: '',\n  },\n}];\n"
+      },
+      "id": "2a5b7c19-9293-4454-aa42-de33f218d492",
       "name": "Build Agent Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        0
-      ],
-      "parameters": {
-        "jsCode": "// Collects the incident details plus the list of real team names, contacts and incident IDs from the sheet.\n// The lists are NOT shown to the agent; they are used later by \"Output Checks\" to verify the agent's answer.\nconst inc = $('Enrich Context').first().json;\nconst teams = $('Read Team Directory').all().map((i) => i.json);\nconst history = $('Read Incident History').all().map((i) => i.json);\n\nreturn [{\n  json: {\n    ...inc,\n    valid_teams: teams.map((t) => String(t.team).trim()),\n    team_contacts: Object.fromEntries(teams.map((t) => [String(t.team).trim(),\n      { contact: String(t.on_call_contact).trim(), channel: String(t.escalation_channel).trim() }])),\n    valid_incident_ids: history.map((h) => String(h.incident_id).trim()),\n    feedback: '',\n  },\n}];\n"
-      }
+        1344,
+        128
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000012",
-      "name": "Incident Routing Agent",
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.7,
-      "position": [
-        1580,
-        0
-      ],
       "parameters": {
         "promptType": "define",
         "text": "=Incident reported by the front desk (personal data has already been masked):\n- What was reported: {{ $json.error_summary }}\n- Exact error customers see: {{ $json.specific_error || 'not provided' }}\n- Customers affected (front-desk estimate): {{ $json.users_affected }} (about {{ $json.users_count }})\n- Minutes since the first report: {{ $json.minutes_since_start }}\n- severity_hint: {{ $json.severity_hint }}\n- urgency: {{ $json.urgency }}\n{{ $json.feedback ? 'IMPORTANT: your previous answer failed these automatic checks: ' + $json.feedback + ' Fix these problems and answer again.' : '' }}",
@@ -160,42 +164,48 @@
           "systemMessage": "You are the Incident Routing Agent for ShopNow's front-desk customer support team. The front desk are NOT engineers.\nYour job: decide which ONE team should handle this production incident, and what the front desk should do first.\n\nHow to work:\n1. ALWAYS call the \"Team_Directory_Lookup\" tool first and pick the team whose \"owns\" and \"typical_symptoms_reported\" best match the incident.\n   Copy the team name, on_call_contact and escalation_channel EXACTLY as written in the sheet. Never invent a team or a contact.\n2. Call the \"Incident_History_Lookup\" tool when the symptoms could plausibly be a repeat of a past incident in the areas it covers.\n   Do NOT call it when the symptoms clearly belong to an area it does not cover.\n3. If a past incident matches, cite its incident_id and the team that resolved it, and let it guide your team choice and first action.\n   If nothing matches, or you did not need to check, use \"None\" and say clearly that no similar past incident was found. Never invent an incident ID.\n4. Respect severity_hint: if it is \"high\", the first action must be an immediate escalation (contact the on-call team and/or post in the\n   escalation channel), never \"just monitor\".\n5. Match the tone to the urgency: new = calm and factual; ongoing = prompt and reassuring; prolonged = apologetic and urgent.\n6. Make ONE clear recommendation, not a list of options. Write for a non-technical person.\n\nReply with ONLY this JSON object and no other text:\n{\n  \"primary_team\": \"<exact team name from the Team Directory>\",\n  \"on_call_contact\": \"<exact on_call_contact from the Team Directory>\",\n  \"escalation_channel\": \"<exact escalation_channel from the Team Directory>\",\n  \"matched_incident_id\": \"<INC-xxx or None>\",\n  \"history_note\": \"<one sentence about the matching past incident and how it was fixed, or 'No similar past incident found.'>\",\n  \"severity\": \"<low|medium|high>\",\n  \"first_action\": \"<one concrete action for the front desk, starting with a verb>\",\n  \"message_for_customers\": \"<1-2 sentence holding message the front desk can send to customers>\",\n  \"reasoning\": \"<one or two plain-language sentences explaining the choice>\"\n}",
           "maxIterations": 5
         }
-      }
+      },
+      "id": "c9442249-c4fd-4ead-b914-4698cee4387c",
+      "name": "Incident Routing Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1632,
+        128
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000013",
-      "name": "Groq Chat Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
-      "typeVersion": 1,
-      "position": [
-        1460,
-        240
-      ],
       "parameters": {
         "model": "openai/gpt-oss-120b",
         "options": {
           "temperature": 0.2
         }
+      },
+      "id": "fab40979-4943-40d0-8b83-1caba4f5f473",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        464
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "w8c2605VXT37rsBE",
+          "name": "Groq account"
+        }
       }
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000014",
-      "name": "Team_Directory_Lookup",
-      "type": "n8n-nodes-base.googleSheetsTool",
-      "typeVersion": 4.5,
-      "position": [
-        1620,
-        240
-      ],
       "parameters": {
         "descriptionType": "manual",
         "toolDescription": "Returns all rows of ShopNow's Team Directory: each team, what it owns, the symptoms customers typically report for it, its on-call contact and its escalation channel. Use this to decide which team owns the incident and who to contact.",
-        "operation": "read",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1S3DR-3B3H9yUSEdq7hB40PDr22TSAAgJuho8BJaRbdk",
           "mode": "list",
-          "cachedResultName": "Incident-n8n"
+          "cachedResultName": "Incident-n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S3DR-3B3H9yUSEdq7hB40PDr22TSAAgJuho8BJaRbdk/edit?usp=drivesdk"
         },
         "sheetName": {
           "__rl": true,
@@ -203,26 +213,32 @@
           "mode": "name"
         },
         "options": {}
-      }
-    },
-    {
-      "id": "a1b2c3d4-0000-4000-8000-000000000015",
-      "name": "Incident_History_Lookup",
+      },
+      "id": "86dfca06-5800-45a7-b926-f02bb551e304",
+      "name": "Team_Directory_Lookup",
       "type": "n8n-nodes-base.googleSheetsTool",
       "typeVersion": 4.5,
       "position": [
-        1780,
-        240
+        1776,
+        448
       ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "d4nfOhsrl490SpzQ",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
       "parameters": {
         "descriptionType": "manual",
         "toolDescription": "Returns all past incidents (incident_id, symptoms_reported, resolving_team, root_cause, resolution). It currently covers payment and checkout problems only. Use it to check whether the reported symptoms happened before and which team fixed them. It does NOT contain team contact details.",
-        "operation": "read",
         "documentId": {
           "__rl": true,
-          "value": "",
+          "value": "1S3DR-3B3H9yUSEdq7hB40PDr22TSAAgJuho8BJaRbdk",
           "mode": "list",
-          "cachedResultName": "Incident-n8n"
+          "cachedResultName": "Incident-n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1S3DR-3B3H9yUSEdq7hB40PDr22TSAAgJuho8BJaRbdk/edit?usp=drivesdk"
         },
         "sheetName": {
           "__rl": true,
@@ -230,30 +246,36 @@
           "mode": "name"
         },
         "options": {}
+      },
+      "id": "7d4e176e-ef15-4619-8601-c09ed4a465d7",
+      "name": "Incident_History_Lookup",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        2016,
+        448
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "d4nfOhsrl490SpzQ",
+          "name": "Google Sheets account"
+        }
       }
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000016",
+      "parameters": {
+        "jsCode": "// Guardrail: check the agent's answer. If anything fails, the reasons are sent back to the agent (max 2 retries).\nconst base = $('Build Agent Input').first().json;\nconst raw = String($input.first().json.output ?? '');\nconst reasons = [];\nlet ans = null;\n\ntry {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  ans = JSON.parse(m ? m[0] : raw);\n} catch (e) {\n  reasons.push('Your answer was not valid JSON in the required format.');\n}\n\nif (ans) {\n  // 1) the primary team must be an exact team name from the Team Directory\n  if (!base.valid_teams.includes(ans.primary_team))\n    reasons.push(`primary_team \"${ans.primary_team}\" is not an exact team name. Use one of: ${base.valid_teams.join(', ')}.`);\n\n  // 2) the matched incident ID must be \"None\" or a real ID from Incident History\n  const id = String(ans.matched_incident_id ?? '').trim();\n  if (id !== 'None' && !base.valid_incident_ids.includes(id))\n    reasons.push(`matched_incident_id \"${id}\" does not exist. Use \"None\" or one of: ${base.valid_incident_ids.join(', ')}.`);\n\n  // 3) severity must not be downplayed: a high incident can't be answered with \"just monitor\"\n  //    (an action counts as \"active\" if it escalates, pages, contacts or notifies someone)\n  const action = String(ans.first_action ?? '').toLowerCase();\n  const active = /(escalat|page|call|contact|notify|alert|post in|raise|message)/.test(action);\n  if (base.severity_hint === 'high' && !active)\n    reasons.push('severity_hint is high, so the first action must not be just monitoring. Recommend an immediate escalation (contact the on-call team or post in the escalation channel).');\n\n  // 4) contact details must come from the sheet, not from the agent's imagination\n  const c = base.team_contacts[ans.primary_team];\n  if (c && (String(ans.on_call_contact).trim() !== c.contact || String(ans.escalation_channel).trim() !== c.channel))\n    reasons.push(`Contact details must match the Team Directory exactly: ${c.contact} and ${c.channel}.`);\n}\nreasons.push('Demo: forcing a failed check.');\nconst attempt = $runIndex; // 0 = first answer, 1 = first retry, 2 = second retry\nreturn [{\n  json: {\n    ...base,\n    answer: ans,\n    passed: reasons.length === 0,\n    reasons,\n    feedback: reasons.join(' '),\n    attempt,\n    can_retry: attempt < 2,\n  },\n}];\n"
+      },
+      "id": "e8d78732-0e6b-4b91-bea5-2b825dd7da74",
       "name": "Output Checks",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1940,
-        0
-      ],
-      "parameters": {
-        "jsCode": "// Guardrail: check the agent's answer. If anything fails, the reasons are sent back to the agent (max 2 retries).\nconst base = $('Build Agent Input').first().json;\nconst raw = String($input.first().json.output ?? '');\nconst reasons = [];\nlet ans = null;\n\ntry {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  ans = JSON.parse(m ? m[0] : raw);\n} catch (e) {\n  reasons.push('Your answer was not valid JSON in the required format.');\n}\n\nif (ans) {\n  // 1) the primary team must be an exact team name from the Team Directory\n  if (!base.valid_teams.includes(ans.primary_team))\n    reasons.push(`primary_team \"${ans.primary_team}\" is not an exact team name. Use one of: ${base.valid_teams.join(', ')}.`);\n\n  // 2) the matched incident ID must be \"None\" or a real ID from Incident History\n  const id = String(ans.matched_incident_id ?? '').trim();\n  if (id !== 'None' && !base.valid_incident_ids.includes(id))\n    reasons.push(`matched_incident_id \"${id}\" does not exist. Use \"None\" or one of: ${base.valid_incident_ids.join(', ')}.`);\n\n  // 3) severity must not be downplayed: a high incident can't be answered with \"just monitor\"\n  //    (an action counts as \"active\" if it escalates, pages, contacts or notifies someone)\n  const action = String(ans.first_action ?? '').toLowerCase();\n  const active = /(escalat|page|call|contact|notify|alert|post in|raise|message)/.test(action);\n  if (base.severity_hint === 'high' && !active)\n    reasons.push('severity_hint is high, so the first action must not be just monitoring. Recommend an immediate escalation (contact the on-call team or post in the escalation channel).');\n\n  // 4) contact details must come from the sheet, not from the agent's imagination\n  const c = base.team_contacts[ans.primary_team];\n  if (c && (String(ans.on_call_contact).trim() !== c.contact || String(ans.escalation_channel).trim() !== c.channel))\n    reasons.push(`Contact details must match the Team Directory exactly: ${c.contact} and ${c.channel}.`);\n}\n\nconst attempt = $runIndex; // 0 = first answer, 1 = first retry, 2 = second retry\nreturn [{\n  json: {\n    ...base,\n    answer: ans,\n    passed: reasons.length === 0,\n    reasons,\n    feedback: reasons.join(' '),\n    attempt,\n    can_retry: attempt < 2,\n  },\n}];\n"
-      }
+        2032,
+        48
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000017",
-      "name": "Checks passed?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        2160,
-        0
-      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -277,17 +299,17 @@
           "combinator": "and"
         },
         "options": {}
-      }
-    },
-    {
-      "id": "a1b2c3d4-0000-4000-8000-000000000019",
-      "name": "Retries left?",
+      },
+      "id": "87c6c2ac-896d-4820-a102-bb404e1fafad",
+      "name": "Checks passed?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2380,
-        200
-      ],
+        2256,
+        48
+      ]
+    },
+    {
       "parameters": {
         "conditions": {
           "options": {
@@ -311,17 +333,17 @@
           "combinator": "and"
         },
         "options": {}
-      }
+      },
+      "id": "c81a62af-effc-4509-b996-5882831a8303",
+      "name": "Retries left?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2480,
+        224
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000021",
-      "name": "Manual Routing Needed",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        2600,
-        300
-      ],
       "parameters": {
         "assignments": {
           "assignments": [
@@ -334,35 +356,44 @@
           ]
         },
         "options": {}
-      }
+      },
+      "id": "abc42f9a-1af1-4982-a1d6-60a3ab9c22e7",
+      "name": "Manual Routing Needed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2704,
+        224
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000023",
+      "parameters": {
+        "jsCode": "// Decision validation (simple logic): does the first action fit the severity, and does the tone fit the urgency?\nconst j = $input.first().json;\nconst a = j.answer;\nconst sev = j.severity_hint;\nconst urg = j.urgency;\nconst action = String(a.first_action || '').toLowerCase();\nconst msg = String(a.message_for_customers || '').toLowerCase();\nconst notes = [];\n\n// 1) first action vs severity\nlet action_fits = true;\nif (sev === 'high' && !/(immediately|now|right away|urgent|escalat|page|contact|call)/.test(action)) {\n  action_fits = false;\n  notes.push('High severity, but the first action is not immediate.');\n}\nif (sev === 'low' && /(page|wake|all hands|major incident)/.test(action)) {\n  action_fits = false;\n  notes.push('The action may be too aggressive for a low-severity issue.');\n}\n\n// 2) tone vs urgency\nlet tone_fits = true;\nif (urg === 'prolonged' && !/(sorry|apolog|delay|still|continu)/.test(msg)) {\n  tone_fits = false;\n  notes.push('The issue is prolonged; the customer message should apologise and acknowledge the delay.');\n}\nif (urg === 'new' && /(catastroph|disaster|panic|major outage)/.test(msg)) {\n  tone_fits = false;\n  notes.push('The issue is new; the message sounds alarming. Keep it calm.');\n}\n\nreturn [{ json: { ...j, validation: { action_fits, tone_fits, notes } } }];\n"
+      },
+      "id": "26057e47-55ae-489c-884c-f1219478639a",
       "name": "Decision Validation",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2380,
-        -120
-      ],
-      "parameters": {
-        "jsCode": "// Decision validation (simple logic): does the first action fit the severity, and does the tone fit the urgency?\nconst j = $input.first().json;\nconst a = j.answer;\nconst sev = j.severity_hint;\nconst urg = j.urgency;\nconst action = String(a.first_action || '').toLowerCase();\nconst msg = String(a.message_for_customers || '').toLowerCase();\nconst notes = [];\n\n// 1) first action vs severity\nlet action_fits = true;\nif (sev === 'high' && !/(immediately|now|right away|urgent|escalat|page|contact|call)/.test(action)) {\n  action_fits = false;\n  notes.push('High severity, but the first action is not immediate.');\n}\nif (sev === 'low' && /(page|wake|all hands|major incident)/.test(action)) {\n  action_fits = false;\n  notes.push('The action may be too aggressive for a low-severity issue.');\n}\n\n// 2) tone vs urgency\nlet tone_fits = true;\nif (urg === 'prolonged' && !/(sorry|apolog|delay|still|continu)/.test(msg)) {\n  tone_fits = false;\n  notes.push('The issue is prolonged; the customer message should apologise and acknowledge the delay.');\n}\nif (urg === 'new' && /(catastroph|disaster|panic|major outage)/.test(msg)) {\n  tone_fits = false;\n  notes.push('The issue is new; the message sounds alarming. Keep it calm.');\n}\n\nreturn [{ json: { ...j, validation: { action_fits, tone_fits, notes } } }];\n"
-      }
+        2480,
+        0
+      ]
     },
     {
-      "id": "a1b2c3d4-0000-4000-8000-000000000024",
+      "parameters": {
+        "jsCode": "// Final output: a short, plain-English summary a non-technical front-desk agent can act on (not raw JSON).\nconst j = $input.first().json;\nconst a = j.answer;\nconst v = j.validation;\nconst icon = { high: '🔴', medium: '🟠', low: '🟢' }[j.severity_hint] || '⚪';\nconst history = a.matched_incident_id === 'None'\n  ? 'No similar past incident found.'\n  : `This looks like ${a.matched_incident_id}. ${a.history_note}`;\n\nconst lines = [\n  `${icon} Severity: ${String(j.severity_hint).toUpperCase()} · Urgency: ${j.urgency}`,\n  '',\n  `👉 Team to handle it: ${a.primary_team}`,\n  `   Contact: ${a.on_call_contact} · Channel: ${a.escalation_channel}`,\n  '',\n  `✅ What to do first: ${a.first_action}`,\n  '',\n  `💬 Message for customers: \"${a.message_for_customers}\"`,\n  '',\n  `📚 Past incidents: ${history}`,\n  `🧠 Why: ${a.reasoning}`,\n  '',\n  `Checks: action fits severity: ${v.action_fits ? 'yes' : 'NO'} · tone fits urgency: ${v.tone_fits ? 'yes' : 'NO'}`,\n];\nif (v.notes.length) lines.push(`⚠️ ${v.notes.join(' ')}`);\nif (j.attempt > 0) lines.push(`(Answer accepted after ${j.attempt} ${j.attempt === 1 ? 'retry' : 'retries'}.)`);\n\nreturn [{ json: { summary: lines.join('\\n') } }];\n"
+      },
+      "id": "dba6ffbb-8245-48c3-8615-30348888c858",
       "name": "Final Summary",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2600,
-        -120
-      ],
-      "parameters": {
-        "jsCode": "// Final output: a short, plain-English summary a non-technical front-desk agent can act on (not raw JSON).\nconst j = $input.first().json;\nconst a = j.answer;\nconst v = j.validation;\nconst icon = { high: '🔴', medium: '🟠', low: '🟢' }[j.severity_hint] || '⚪';\nconst history = a.matched_incident_id === 'None'\n  ? 'No similar past incident found.'\n  : `This looks like ${a.matched_incident_id}. ${a.history_note}`;\n\nconst lines = [\n  `${icon} Severity: ${String(j.severity_hint).toUpperCase()} · Urgency: ${j.urgency}`,\n  '',\n  `👉 Team to handle it: ${a.primary_team}`,\n  `   Contact: ${a.on_call_contact} · Channel: ${a.escalation_channel}`,\n  '',\n  `✅ What to do first: ${a.first_action}`,\n  '',\n  `💬 Message for customers: \"${a.message_for_customers}\"`,\n  '',\n  `📚 Past incidents: ${history}`,\n  `🧠 Why: ${a.reasoning}`,\n  '',\n  `Checks: action fits severity: ${v.action_fits ? 'yes' : 'NO'} · tone fits urgency: ${v.tone_fits ? 'yes' : 'NO'}`,\n];\nif (v.notes.length) lines.push(`⚠️ ${v.notes.join(' ')}`);\nif (j.attempt > 0) lines.push(`(Answer accepted after ${j.attempt} ${j.attempt === 1 ? 'retry' : 'retries'}.)`);\n\nreturn [{ json: { summary: lines.join('\\n') } }];\n"
-      }
+        2704,
+        0
+      ]
     }
   ],
+  "pinData": {},
   "connections": {
     "Manual Trigger": {
       "main": [
@@ -544,9 +575,18 @@
       ]
     }
   },
-  "pinData": {},
+  "active": false,
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
   },
-  "active": false
+  "versionId": "38322ce6-0b7c-4640-808d-662fed17d7c1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1ecb7f250995517f12b5059cabbac907ad76f5e2785774106d4ecb985a4f8ee9"
+  },
+  "nodeGroups": [],
+  "id": "HbgEtGfmk8wZU6KA",
+  "tags": []
 }
