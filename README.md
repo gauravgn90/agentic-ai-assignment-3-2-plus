@@ -2,10 +2,25 @@
 
 This folder holds my submission for both tasks of the assignment.
 
-| Task | Folder | What it is |
-|---|---|---|
-| **Task 1** | [`hostel-concierge/`](hostel-concierge/) | A multi-agent hostel concierge in Node.js (TypeScript). An orchestrator agent hands work to a Booking specialist and a Kitchen specialist, which load their tools from an MCP server. Risky actions wait for the guest's approval. |
-| **Task 2** | [`incident-response-n8n/`](incident-response-n8n/) | An n8n workflow for ShopNow's front-desk support team. An AI agent reads a Google Sheet and decides which team should handle a production incident and what the front desk should do first. |
+| Task             | Folder                                              | What it is                                                                                                                                                                                                                         |
+| ---------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Task 1** | [`hostel-concierge/`](hostel-concierge/)           | A multi-agent hostel concierge in Node.js (TypeScript). An orchestrator agent hands work to a Booking specialist and a Kitchen specialist, which load their tools from an MCP server. Risky actions wait for the guest's approval. |
+| **Task 2** | [`incident-response-n8n/`](incident-response-n8n/) | An n8n workflow for ShopNow's front-desk support team. An AI agent reads a Google Sheet and decides which team should handle a production incident and what the front desk should do first.                                        |
+
+**Repository:** https://github.com/gauravgn90/agentic-ai-assignment-3-2-plus
+
+---
+
+## Get the code
+
+```bash
+git clone https://github.com/gauravgn90/agentic-ai-assignment-3-2-plus.git
+cd agentic-ai-assignment-3-2-plus
+```
+
+No Git? Download the ZIP instead (**Code → Download ZIP** on the GitHub page) and unzip it.
+
+All the commands below run from this cloned folder.
 
 ---
 
@@ -13,35 +28,33 @@ This folder holds my submission for both tasks of the assignment.
 
 ### Task 1: Sunrise Hostel Concierge
 
-| Deliverable | Where to find it |
-|---|---|
-| Working code | [`hostel-concierge/src/`](hostel-concierge/src/) |
-| README (install, configure, run) | [`hostel-concierge/README.md`](hostel-concierge/README.md) |
-| Mock data (`guests.json`, `menu.json`, `kitchen_hours.json`, `orders.json`) | [`hostel-concierge/data/seed/`](hostel-concierge/data/seed/) |
-| Config: tool allow-lists, approval list, limits | [`hostel-concierge/config/settings.yaml`](hostel-concierge/config/settings.yaml) |
-| Output of the reference prompts R1–R7 | [`hostel-concierge/traces/`](hostel-concierge/traces/) (one `.jsonl` file per session) |
-| Tests (allow-lists, context, approval, limits, MCP) | [`hostel-concierge/tests/`](hostel-concierge/tests/) |
-| One-page design note | [`hostel-concierge/docs/design_note.md`](hostel-concierge/docs/design_note.md) |
-| Demo video, 3–4 minutes (R3 with approval, R5 with both specialists, a limit stopping a loop) | *link to be added* |
+| Deliverable                                                                         | Where to find it                                                                          |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Working code                                                                        | [`hostel-concierge/src/`](hostel-concierge/src/)                                         |
+| README (install, configure, run)                                                    | [`hostel-concierge/README.md`](hostel-concierge/README.md)                               |
+| Mock data (`guests.json`, `menu.json`, `kitchen_hours.json`, `orders.json`) | [`hostel-concierge/data/seed/`](hostel-concierge/data/seed/)                             |
+| Config: tool allow-lists, approval list, limits                                     | [`hostel-concierge/config/settings.yaml`](hostel-concierge/config/settings.yaml)         |
+| Output of the reference prompts R1–R7                                              | [`hostel-concierge/traces/`](hostel-concierge/traces/) (one `.jsonl` file per session) |
+| Tests (allow-lists, context, approval, limits, MCP)                                 | [`hostel-concierge/tests/`](hostel-concierge/tests/)                                     |
+| One-page design note                                                                | [`hostel-concierge/docs/design_note.md`](hostel-concierge/docs/design_note.md)           |
 
 ### Task 2: ShopNow Smart Incident Response Agent
 
-| Deliverable | Where to find it |
-|---|---|
-| n8n workflow JSON export | [`incident-response-n8n/ShopNow_Incident_Router.json`](incident-response-n8n/ShopNow_Incident_Router.json) |
-| Google Sheet data (Team Directory, Incident History) | [`incident-response-n8n/sheets-data/`](incident-response-n8n/sheets-data/) |
-| Readable copies of the Code steps | [`incident-response-n8n/code-nodes/`](incident-response-n8n/code-nodes/) |
-| Test inputs and expected results | [`incident-response-n8n/test-scenarios.md`](incident-response-n8n/test-scenarios.md) |
-| Short demo video (two inputs routed to different teams, plus checks and retry) | *link to be added* |
+| Deliverable                                          | Where to find it                                                                                            |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| n8n workflow JSON export                             | [`incident-response-n8n/ShopNow_Incident_Router.json`](incident-response-n8n/ShopNow_Incident_Router.json) |
+| Google Sheet data (Team Directory, Incident History) | [`incident-response-n8n/sheets-data/`](incident-response-n8n/sheets-data/)                                 |
+| Readable copies of the Code steps                    | [`incident-response-n8n/code-nodes/`](incident-response-n8n/code-nodes/)                                   |
+| Test inputs and expected results                     | [`incident-response-n8n/test-scenarios.md`](incident-response-n8n/test-scenarios.md)                       |
 
 ---
 
 ## Prerequisites (Ubuntu)
 
-| Needed for | What |
-|---|---|
-| Task 1 | Node.js 22 or newer (`node -v`), and an API key for an OpenAI-compatible model with tool calling (OpenAI, Groq or Gemini) |
-| Task 2 | Docker (or an n8n Cloud account), a Google account for Google Sheets, and a Groq API key |
+| Needed for | What                                                                                                                        |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Task 1     | Node.js 22 or newer (`node -v`), and an API key for an OpenAI-compatible model with tool calling (OpenAI, Groq or Gemini) |
+| Task 2     | Docker (or an n8n Cloud account), a Google account for Google Sheets, and a Groq API key                                    |
 
 API keys never go into the code or the workflow file. Task 1 reads them from a local `.env` file, which git ignores. Task 2 keeps them in n8n's own Credentials screen.
 
