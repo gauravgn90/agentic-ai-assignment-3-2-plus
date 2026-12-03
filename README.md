@@ -88,7 +88,7 @@ npm start -- --guest G999 --room 999       # a guest with no booking
 TRACE_PRINT=1 npm start                    # also print trace lines in the terminal
 ```
 
-Type the reference prompts R1–R7 at the `You:` prompt. They're listed in [`hostel-concierge/README.md`](hostel-concierge/README.md#reference-prompts-guest-in-room-305). When the concierge asks for approval, answer `y` or `n`. Every session writes a trace file to `hostel-concierge/traces/`.
+Type the reference prompts R1–R7 at the `You:` prompt. They're listed in [`hostel-concierge/README.md`](hostel-concierge/README.md#reference-prompts-guest-in-room-305). When the concierge asks for approval, type `approve` or `reject`. Every session writes a trace file to `hostel-concierge/traces/`.
 
 ---
 
