@@ -1,0 +1,2 @@
+{"t":"16:22:45","agent":"booking","event":"tools_loaded","tools":["booking_get_my_booking","booking_request_status_change"]}
+{"t":"16:22:45","agent":"kitchen","event":"tools_loaded","tools":["kitchen_get_menu_and_status","kitchen_place_order"]}

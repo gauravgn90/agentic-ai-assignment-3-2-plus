@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "room": "305",
+    "lines": [
+      {
+        "id": "M02",
+        "name": "Coffee",
+        "qty": 1,
+        "price": 60,
+        "allergens": [
+          "dairy"
+        ]
+      },
+      {
+        "id": "M01",
+        "name": "Veg Sandwich",
+        "qty": 1,
+        "price": 120,
+        "allergens": [
+          "gluten",
+          "dairy"
+        ]
+      }
+    ],
+    "total": 180,
+    "order_id": "ORD-001",
+    "placed_at": "2026-12-03T08:15"
+  }
+]
